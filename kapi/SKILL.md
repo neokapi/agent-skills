@@ -1,109 +1,53 @@
 ---
 name: kapi
-description: Read, edit, check, and localize the content inside any file format with the kapi CLI. kapi parses formats an editor can't open directly — Word, PowerPoint, JSON, XLIFF, Markdown, HTML, YAML — into one content model; reads, searches, and compares the text (kcat/kgrep/ksed/kdiff); edits it in place through a faithful round-trip you drive with `kapi inspect` + `kapi apply` (structure and inline codes preserved, no second model); authors new content and checks it against a brand voice profile and terminology, looping until it passes; and translates into other languages with glossary enforcement and multi-format publishing. Use when the task involves reading or editing the content of a document the editor can't open (.docx/.pptx/.json/.xliff), authoring or rewriting on-brand copy, brand voice/tone, forbidden/competitor terms, a glossary or consistent terminology, checking content, translating or localizing (to fr/de/ja…), making a project multilingual, adding or setting up i18n, internationalizing an existing app, choosing an i18n library or framework (React, Next.js, Vue, Angular, Svelte, Flutter, iOS, Android, Rails, Django, Go…), or finding hardcoded strings that should be translatable.
+description: Use when writing or editing prose that ships from this repository (documentation, README text, UI strings, error messages, release notes, product copy, code comments), or content inside Word, PowerPoint, JSON, XLIFF, Markdown, HTML, YAML and other formats. Follow the writing rules kapi keeps in AGENTS.md and CLAUDE.md, record what you notice and the person's corrections, and check what you changed before reporting it done. Also for the project's voice, terms and translation.
 ---
 
 # kapi
 
-kapi is an open, format-aware content engine you drive from the command line. It
-parses any format it understands — Word, PowerPoint, JSON, XLIFF, Markdown, HTML,
-YAML, config — into one content model, then reads, searches, edits, and checks
-the text inside it and writes it back byte-for-byte. On top of that engine it
-keeps AI-generated content on-brand and consistent, and ships it in other
-languages and formats — offline, through the local `kapi` CLI. You do the
-writing, editing, and translating; kapi handles the formats and the guardrails
-(brand voice, terminology) and round-trips the result.
+kapi holds this project's voice, terms and rules; a person decides with
+`kapi rules` what becomes a rule. Keep four habits.
 
-## Decide the scope first
+## 1. Follow the rules files
 
-Before reaching for a command, judge whether this is a one-off or ongoing work:
+kapi writes each folder's rules into AGENTS.md and CLAUDE.md. Follow them
+without asking first. A "Keep as it is" line means the old name is correct
+there, even when the task asks for the rename.
 
-- **Ad hoc** — one file or a snippet, a one-time read, check, or edit,
-  exploration, one or no target language. Just run the command; no setup. kapi
-  works without a project.
-- **Project** — many files or a whole app; the same target locales repeatedly; a
-  brand voice or glossary that must stay consistent; recurring work (CI,
-  re-translate on change); translation memory you want to reuse. Bind that
-  context **once** in a `.kapi` project, then issue plain requests — kapi applies
-  the project's locales, content, brand voice, and glossary with no flags.
+Only for a file no section covers, or the full answer:
 
-If a `.kapi` project already exists (kapi walks up from the cwd to find it), use
-it. If the task is project-shaped and there's no project, offer to set one up;
-don't impose a project on a genuine one-off. See
-[references/project.md](references/project.md).
+- CLI: `kapi context <file>`, or `kapi context search <word>`
+- MCP: `context_read` with the file, or `context_search`
 
-## Verify before you call it done
+## 2. Record what the project does every time
 
-**The task is not done until `kapi check --ship` passes.** Writing or translating the
-files is not the finish line — a clean verify is. Don't trust a single pass of your
-own output: in a project, run `kapi check --ship` after writing or translating content. It
-checks the work against the project's gates — brand voice score, terminology, and
-translation QA (placeholders intact, nothing left untranslated) — and prints the
-specific findings. Fix what it flags and run it again, until it passes (exit 0). kapi
-is the gate; keep iterating until it's green. (The kapi Claude Code plugin also wires
-this in as a Stop hook, so a failing gate keeps you working automatically.)
+Record what the files keep to and the rules do not list, even what your
+text does not use: a name, the spelling variety, a word used where writers
+often use another. Pass the project's form as the term, and the split form,
+other spelling or other word as instead-of. Record nothing about a word the
+files write two ways.
 
-```bash
-kapi check --ship --json        # whole project; or: kapi check --ship <files> [--brand|--terms|--qa]
-```
+- CLI: `kapi context note --term <used> --instead-of <avoided> --seen-in <file>`,
+  or `"<fact>"` for the variety
+- MCP: `context_note` (`term` and `instead_of`, or `text`)
 
-## Then read the section that matches the task
+`--withdraw <id>` takes a note back.
 
-- **Read, search, or rewrite content in any format** — print the prose of a file
-  you can't open directly (Word, PowerPoint, JSON, XLIFF…), search it for a
-  phrase, apply a find-and-replace that leaves keys, tags, and styles intact, or
-  compare two versions block by block (`kdiff`), using the format-aware toolbox
-  (`kcat`/`kgrep`/`ksed`/`kdiff`). See
-  [references/toolbox.md](references/toolbox.md).
-- **Edit content in any format** — read a file's blocks (`kapi inspect --jsonl`),
-  rewrite the text yourself, and write it back through the one write verb
-  (`kapi apply`) — structure and inline codes preserved, no model. The
-  deliberate, block-by-block edit loop (use `ksed` for a regex substitution). See
-  [references/edit.md](references/edit.md).
-- **Create / author content** — when you're writing the document, not editing a
-  fixed source: author in a generative format, let kapi parse it as the first
-  check, then gate on brand + terminology and revise. See
-  [references/create.md](references/create.md).
-- **Keep content on-brand** — create a brand voice profile, load its guide before
-  writing, score a draft (0–100), and fix off-voice text yourself — routed
-  through `kapi apply`. (`kapi brand rewrite` swaps forbidden/competitor terms
-  offline; for tone and phrasing, rewrite the text yourself against the guide.)
-  See [references/brand.md](references/brand.md).
-- **Translate, enforce terminology, publish** — translate content into other
-  languages and round-trip it back into its original format, with a glossary for
-  consistency. Translate it yourself, but route it **through kapi** (extract →
-  translate → merge) and then verify — don't hand-translate files and write them
-  back, or terminology, placeholders, and format go unchecked. A provider is only
-  needed for unattended runs. See [references/localize.md](references/localize.md).
+## 3. Record the person's corrections
 
-  Across all of these, do the writing/editing/translating yourself and route it
-  through kapi — don't reach for a provider. The provider-backed modes
-  (`kapi translate`, the optional `--ai` checks) are for unattended runs only;
-  kapi never sends content to a model to rewrite it.
-- **Add i18n to a project / choose an i18n framework** — detect the stack,
-  recommend the lowest-toil setup for it (every known framework carries a
-  **Toil Index** grade from T0 "add and forget" to T4 "you're on your own"),
-  set up the kapi-react stack for React apps, or plug kapi into the catalogs
-  another stack already uses — with the specific tools that make that stack
-  maintainable. See [references/i18n.md](references/i18n.md).
+- CLI: `kapi context note --from "<yours>" --to "<theirs>" --seen-in <file> --suggest`
+- MCP: `context_note` with `from`, `to`, `suggest`
 
-**Advanced:** the porcelain verbs compose a lower layer you can drive directly —
-`kapi exec <tool>` runs one registry tool with nothing around it, `kapi run <flow>`
-runs one named flow for one pass, and `kapi extract`/`kapi merge` carry the
-translator hand-off. Reach for them only when a task needs exactly one tool or one
-custom pipeline; the layer model is
-[Understanding the CLI layers](https://neokapi.github.io/kapi/direct-execution-layer).
+## 4. Check what you changed
 
-## Prerequisites
+- CLI: `kapi check <file>...`
+- MCP: `check_file` on each changed file
 
-- The `kapi` binary on PATH (`kapi version`).
-- No AI provider credential is required when you write, edit, or translate the
-  text yourself within kapi's guardrails — including editing through `kapi apply`,
-  which applies your edits with no model. A saved credential
-  (`kapi credentials add`) is only needed for kapi to call a provider directly —
-  unattended translation (`kapi translate`) or the optional `--ai` checks. The
-  rule-based brand and terminology checks need no credential.
+Fix what it reports; exit 4 means it did not run. After a note,
+end with `kapi context log --session this` (MCP: `context_session_summary`).
 
-In kapi's own stacks (kapi-react, KLF) the English source text is always the
-key — don't introduce message IDs. When plugging into another stack's catalogs,
-follow that stack's key idiom instead (see references/i18n.md).
+Before you edit Word, XLIFF or other files your tools cannot edit safely,
+run `kapi help edit`.
+
+`kapi help <topic>` prints another topic: toolbox, voice, translate, project
+or i18n.
